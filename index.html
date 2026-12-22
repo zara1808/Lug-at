@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lugʻat kartalari</title>
+<meta name="claude:search" content="Lugʻat yodlash uchun flashkarta ilovasi. Boʻlim ochib, soʻz qoʻshasiz, kartani bosib tarjimasini koʻrasiz va bildim yoki bilolmadim deb belgilaysiz.">
+<link href="https://fonts.googleapis.com/css2?family=Literata:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#efebf8;--card:#fff;--ink:#24173f;--mute:#665b80;--blue:#6a35c0;--on:#fff;--ok:#1d7a52;--no:#b23a48;--line:#d3c8e8;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171226;--card:#251d37;--ink:#f1eefa;--mute:#b1a6c8;--blue:#b89cff;--on:#1b102e;--ok:#63cc9b;--no:#f08a96;--line:#46385f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#171226;--card:#251d37;--ink:#f1eefa;--mute:#b1a6c8;--blue:#b89cff;--on:#1b102e;--ok:#63cc9b;--no:#f08a96;--line:#46385f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Literata,Georgia,serif}
+main{max-width:520px;margin:auto;padding:20px 16px}
+h1{font-size:28px;margin:0 0 14px}
+button,input{font:inherit;border-radius:10px;padding:11px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+button.p{background:var(--blue);border-color:var(--blue);color:var(--on)}
+input,textarea{width:100%;margin-bottom:8px}
+.row{display:flex;gap:8px;margin:10px 0;align-items:center}
+.row>.g{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+.m{color:var(--mute);font-size:15px}
+.fc{width:100%;min-height:260px;display:flex;flex-direction:column;justify-content:center;gap:14px;font-size:30px;border-top:6px solid var(--blue);overflow-wrap:anywhere}
+.fc b{color:var(--blue);border-top:1px solid var(--line);padding-top:14px}
+.ok{color:var(--ok)}.no{color:var(--no)}
+details{position:relative}summary{list-style:none;cursor:pointer;font-size:24px;padding:4px 14px}summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:10px;display:grid;min-width:230px}.menu button{border:0;text-align:left}
+.wrap{position:relative}.wrap>.snd{position:absolute;right:10px;top:16px}.snd{padding:4px 9px;font-size:15px}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#6a35c0">
+</head>
+<body>
+<main id="app">Yuklanmoqda…</main>
+<script>
+const app=document.getElementById('app');
+let me='';try{me=localStorage.getItem('me')||''}catch(e){}
+let edit=null,uz=false;try{uz=localStorage.getItem('uz')==='1'}catch(e){}
+let decks={},cur=null,game=null,col=null,msg='',chain=Promise.resolve(),ready=false,flip=false;
+function el(t,p={},...k){const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e}
+const btn=(t,f,c='')=>el('button',{textContent:t,onclick:f,className:c});
+function local(){try{return JSON.parse(localStorage.getItem('decks'))||{}}catch(e){return {}}}
+function save(id){
+  const d=decks[id];
+  if(col){const copy=d&&JSON.parse(JSON.stringify(d));
+    chain=chain.then(()=>copy?col.doc(id).set(copy):col.doc(id).delete()).then(()=>{msg=''}).catch(()=>{msg='Saqlanmadi. Internetni tekshirib, qayta urinib koʻring.';if(!game)render()});
+  }else try{localStorage.setItem('decks',JSON.stringify(decks))}catch(e){msg='Bu brauzerda saqlab boʻlmadi.'}
+}
+function sure(label,f){const b=btn(label,()=>{if(b.dataset.s)f();else{b.dataset.s=1;b.textContent='Aniq oʻchirilsinmi?'}},'no');return b}
+function noVoice(){if(!app.querySelector('.nv'))app.prepend(el('p',{className:'no nv',textContent:'Bu yerda ovoz ishlamadi. Ilovani Chrome yoki Safari brauzerida oching va ovoz balandligini tekshiring.'}));scrollTo(0,0)}
+function say(t){if(!('speechSynthesis' in window))return noVoice();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')noVoice()};speechSynthesis.speak(u)}
+function snd(t){const b=btn('🔊',()=>say(t),'snd');b.ariaLabel='Talaffuzni eshitish';return b}
+function dots(...items){return el('details',{},el('summary',{textContent:'⋮',ariaLabel:'Amallar'}),el('div',{className:'menu'},...items))}
+function start(list){game={q:[...list].sort(()=>Math.random()-.5),i:0,ok:0,bad:[]};flip=false;render()}
+function answer(yes){const c=game.q[game.i++];yes?game.ok++:game.bad.push(c);flip=false;render()}
+function form(fields,label,f,vals=[]){
+  const ins=fields.map((p,i)=>el('input',{placeholder:p,ariaLabel:p,value:vals[i]||''}));
+  return el('form',{onsubmit:e=>{e.preventDefault();const v=ins.map(i=>i.value.trim());if(v.every(Boolean)){f(v);render();app.querySelector('input')?.focus()}}},...ins,el('button',{textContent:label,className:'p'}));
+}
+function render(){
+  if(!ready)return;
+  app.replaceChildren();
+  if(!me){app.append(el('h1',{textContent:'Xush kelibsiz'}),el('p',{textContent:'Profil yaratish uchun ismingizni yozing.'}),form(['Ismingiz'],'Kirish',([n])=>{me=n;try{localStorage.setItem('me',n)}catch(e){}}));return}
+  const add=(...n)=>app.append(...n);
+  if(msg)add(el('p',{className:'no',textContent:msg}));
+  const d=decks[cur];
+  if(game&&game.i<game.q.length){
+    const c=game.q[game.i];
+    add(el('div',{className:'row'},el('span',{className:'g m',textContent:`${game.i+1} / ${game.q.length}`}),btn('Chiqish',()=>{game=null;render()})));
+    const dir=(t,v)=>btn(t,()=>{uz=v;flip=false;try{localStorage.setItem('uz',v?'1':'0')}catch(e){}render()},uz===v?'g p':'g');
+    add(el('div',{className:'row'},dir('Ingliz → Oʻzbek',false),dir('Oʻzbek → Ingliz',true)));
+    const card=btn('',()=>{if(!flip){flip=true;render()}},'fc');
+    card.append(el('span',{textContent:uz?c.b:c.f}),flip?el('b',{textContent:uz?c.f:c.b}):el('span',{className:'m',textContent:'Javobni koʻrish uchun bosing'}));
+    add(el('div',{className:'wrap'},card,...(!uz||flip?[snd(c.f)]:[])));
+    if(flip)add(el('div',{className:'row'},btn('Bilolmadim',()=>answer(false),'g no'),btn('Bildim',()=>answer(true),'g ok')));
+  }else if(game){
+    add(el('h1',{textContent:'Natija'}),el('p',{className:'ok',textContent:`Bildim: ${game.ok}`}),el('p',{className:'no',textContent:`Bilolmadim: ${game.bad.length}`}));
+    const bad=game.bad;
+    bad.forEach(c=>add(el('div',{className:'row m',textContent:`${c.f}: ${c.b}`})));
+    add(el('div',{className:'row'},...(bad.length?[btn('Bilmaganlarni yana oʻrganish',()=>start(bad),'p')]:[]),btn('Boʻlimga qaytish',()=>{game=null;render()})));
+  }else if(cur==='#'){
+    const out=el('textarea',{value:JSON.stringify(decks),readOnly:true,rows:4}),inp=el('textarea',{placeholder:'Nusxani shu yerga qoʻying',rows:4});
+    add(btn('Barcha boʻlimlar',()=>{cur=null;render()}),el('p',{textContent:'Soʻzlaringiz nusxasi:'}),out,el('p',{textContent:'Nusxadan tiklash:'}),inp,btn('Tiklash',()=>{
+      try{const x=Object.entries(JSON.parse(inp.value));if(!x.every(([k,v])=>/^d\d+$/.test(k)&&typeof v.name==='string'&&Array.isArray(v.cards)))throw 0;x.forEach(([k,v])=>{decks[k]=v;save(k)});msg='';cur=null}catch(e){msg='Nusxa notoʻgʻri. Uni toʻliq qoʻying.'}render()},'p'));
+  }else if(d||cur==='*'){
+    const list=d?d.cards.map(c=>[cur,c]):favs();
+    add(btn('Barcha boʻlimlar',()=>{cur=null;edit=null;render()}));
+    add(el('div',{className:'row'},el('h1',{className:'g',textContent:d?d.name:'Saralanganlar'}),...(d?[dots(sure('Boʻlimni oʻchirish',()=>{const id=cur;delete decks[id];cur=null;save(id);render()}))]:[])));
+    if(list.length)add(btn(`Mashqni boshlash (${list.length} ta karta)`,()=>start(list.map(x=>x[1])),'p'));
+    else if(!d)add(el('p',{className:'m',textContent:'Hali saralangan soʻz yoʻq. Soʻz yonidagi ⋮ orqali qoʻshing.'}));
+    list.forEach(([id,c])=>{
+      const i=decks[id].cards.indexOf(c);
+      if(edit===id+':'+i){add(form(['Inglizcha','Oʻzbekcha'],'Saqlash',([f,b])=>{Object.assign(decks[id].cards[i],{f,b});edit=null;save(id)},[c.f,c.b]),btn('Bekor qilish',()=>{edit=null;render()}));return}
+      add(el('div',{className:'row'},el('span',{className:'g',textContent:`${c.f}: ${c.b}`}),snd(c.f),dots(
+        btn('Tahrirlash',()=>{edit=id+':'+i;render()}),
+        sure('Oʻchirish',()=>{decks[id].cards.splice(i,1);edit=null;save(id);render()}))));
+    });
+    if(d)add(el('p',{textContent:'Yangi soʻz'}),form(['Inglizcha','Oʻzbekcha'],'Soʻz qoʻshish',([f,b])=>{d.cards.push({f,b});save(cur)}));
+  }else{
+    add(el('h1',{textContent:'Lugʻat kartalari'}),el('p',{className:'m',textContent:'Salom, '+me+'!'}));
+    const ids=Object.keys(decks).sort();
+    if(!ids.length)add(el('p',{className:'m',textContent:'Hali boʻlim yoʻq. Birinchisini yarating, masalan «Oila».'}));
+    ids.forEach(id=>add(el('div',{className:'row'},btn(`${decks[id].name} (${decks[id].cards.length})`,()=>{cur=id;render()},'g'))));
+    add(form(['Yangi boʻlim nomi'],'Boʻlim ochish',([name])=>{const id='d'+Date.now();decks[id]={name,cards:[]};save(id)}));
+  }
+}
+function favs(){return Object.keys(decks).flatMap(id=>decks[id].cards.filter(c=>c.s).map(c=>[id,c]))}
+function useLocal(){decks=local();ready=true;render()}
+(async()=>{
+  try{
+    const db=await window.claude?.use('db'),user=await window.claude?.use('user');
+    const uid=db&&user?await user.id():null;
+    if(!uid)return useLocal();
+    col=db.collection('data/users/'+uid);
+    const t=setTimeout(()=>{if(!ready)app.textContent='Soʻzlar yuklanmadi. Sahifani qayta oching.'},10000);
+    col.onSnapshot(s=>{
+      if(!ready&&s.metadata?.fromCache&&!s.docs.length)return;
+      clearTimeout(t);
+      decks={};s.docs.forEach(x=>{const v=x.data();decks[x.id]={name:v.name,cards:JSON.parse(JSON.stringify(v.cards||[]))}});
+      ready=true;
+      const a=document.activeElement;
+      if(!game&&!(a&&a.tagName==='INPUT'&&a.value))render();
+    },()=>{app.textContent='Soʻzlar yuklanmadi. Sahifani qayta oching.'});
+  }catch(e){app.textContent='Soʻzlar yuklanmadi. Sahifani qayta oching.'}
+})();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
